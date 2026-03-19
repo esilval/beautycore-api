@@ -25,6 +25,18 @@ flask run
 # Health: http://127.0.0.1:5000/health
 ```
 
+## API (Sprint 1–2)
+
+| Método | Ruta | Auth |
+|--------|------|------|
+| POST | `/api/v1/auth/register` | No |
+| POST | `/api/v1/auth/login` | No |
+| POST/GET | `/api/v1/inventory/branches` (+ `GET /.../<id>`) | Bearer JWT |
+| POST/GET | `/api/v1/inventory/services` (+ `GET /.../<id>`, `?branch_id=`) | Bearer JWT |
+| GET | `/api/v1/booking/status` | No (boilerplate) |
+
+Variables: `JWT_SECRET_KEY` (opcional; por defecto `SECRET_KEY`), `JWT_EXPIRATION_SECONDS`.
+
 ## Base de datos (Alembic / Flask-Migrate)
 
 ```bash
