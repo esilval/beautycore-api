@@ -1,0 +1,1 @@
+"""BeautyCore API application package."""
