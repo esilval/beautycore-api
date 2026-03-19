@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import uuid
+from datetime import time
 
-from sqlalchemy import ForeignKey, Integer, String, Uuid
+from sqlalchemy import ForeignKey, Integer, String, Time, Uuid
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from src.modules.identity.models import Tenant
@@ -28,6 +29,8 @@ class Branch(db.Model):
         default="Bogotá",
         server_default="Bogotá",
     )
+    opens_at: Mapped[time | None] = mapped_column(Time, nullable=True)
+    closes_at: Mapped[time | None] = mapped_column(Time, nullable=True)
 
     tenant: Mapped[Tenant] = relationship(back_populates="branches")
     services: Mapped[list[Service]] = relationship(back_populates="branch")
