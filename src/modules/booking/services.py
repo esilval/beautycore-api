@@ -34,6 +34,7 @@ def compute_available_slots(
     service_buffer: timedelta,
     busy_intervals: Sequence[tuple[datetime, datetime]],
     slot_step: timedelta,
+    earliest_start: datetime | None = None,
 ) -> list[dict[str, str]]:
     """
     Núcleo puro del barrido (spec available_slots.md).
@@ -43,11 +44,14 @@ def compute_available_slots(
       y t + T_total <= day_close (el buffer cabe dentro del horario).
     - Tras colisión: t salta al fin del intervalo ocupado (fin exclusivo = start+buffer citado).
     - Salida: start/end en HH:MM del servicio visible (sin buffer en end).
+    - ``earliest_start``: no se ofrecen slots con inicio antes de este instante (p. ej. "ahora").
     """
     day_open_utc = _as_utc(day_open)
     day_close_utc = _as_utc(day_close)
     if day_open_utc >= day_close_utc:
         return []
+
+    earliest_start_utc = _as_utc(earliest_start) if earliest_start is not None else None
 
     t_total = service_duration + service_buffer
     busy_sorted = sorted(
@@ -57,6 +61,8 @@ def compute_available_slots(
 
     slots: list[dict[str, str]] = []
     t = day_open_utc
+    if earliest_start_utc is not None and t < earliest_start_utc:
+        t = earliest_start_utc
 
     max_steps = 10_000
     steps = 0
@@ -76,6 +82,8 @@ def compute_available_slots(
 
         if collision_end is not None:
             t = collision_end
+            if earliest_start_utc is not None and t < earliest_start_utc:
+                t = earliest_start_utc
             continue
 
         slots.append(
@@ -135,10 +143,15 @@ def calculate_available_slots(
     service_id: uuid.UUID,
     slot_step_minutes: int = 5,
     tz: tzinfo = timezone.utc,
+    reference_now: datetime | None = None,
 ) -> list[dict[str, str]]:
     """
     Entrada: fecha, sucursal, servicio. Usa horario de la sucursal (o 08:00–20:00 si es null).
     Intervalo ocupado por cita R: [R.start_time, R.end_time + buffer(servicio de R)).
+
+    Si ``reference_now`` está definido (p. ej. ``datetime.now(tz)``): para fechas pasadas
+    respecto a ese instante en ``tz`` retorna lista vacía; para el mismo día calendario
+    en ``tz`` no se devuelven slots anteriores a ese instante.
     """
     branch = session.get(Branch, branch_id)
     if branch is None or branch.tenant_id != tenant_id:
@@ -151,6 +164,15 @@ def calculate_available_slots(
     day_open, day_close = _branch_hours_for_date(branch, target_date, tz)
     day_start = datetime.combine(target_date, time.min, tzinfo=tz)
     day_end = day_start + timedelta(days=1)
+
+    earliest: datetime | None = None
+    if reference_now is not None:
+        rn = reference_now if reference_now.tzinfo is not None else reference_now.replace(tzinfo=tz)
+        rn_local = rn.astimezone(tz)
+        if target_date < rn_local.date():
+            return []
+        if target_date == rn_local.date():
+            earliest = rn_local
 
     busy = _busy_intervals_for_branch_day(
         session,
@@ -171,4 +193,5 @@ def calculate_available_slots(
         service_buffer=buffer,
         busy_intervals=busy,
         slot_step=step,
+        earliest_start=earliest,
     )

@@ -54,6 +54,13 @@ flask db upgrade
 
 ## Pruebas
 
+Estructura alineada a **hexagonal / por módulo**:
+
+- `tests/shared/` — smoke (`/health`).
+- `tests/identity/` — API auth + inventario (adaptador HTTP).
+- `tests/booking/` — dominio de disponibilidad (`test_booking_logic.py`, `test_interval_overlap.py`), persistencia (`test_availability_persistence.py`), superficie HTTP (`test_api_surface.py`).
+- `tests/conftest.py` — fixtures de app/BD; `tests/support/` — builders (tiempo) sin acoplar al dominio.
+
 ```bash
 export PYTHONPATH=.
 pytest

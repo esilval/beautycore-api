@@ -13,3 +13,4 @@ Mangum>=0.17,<1
 psycopg2-binary>=2.9,<3
 python-dotenv>=1.0,<2
 pytest>=8.0,<9
+freezegun>=1.5,<2
